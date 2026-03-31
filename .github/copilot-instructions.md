@@ -299,18 +299,29 @@ Order_Details
 
 ### Refactor Checklist
 
-- [ ] ย้าย credentials ทั้งหมดออกจาก source code → `.env`
-- [ ] เปลี่ยน plain-text password เป็น `Hash::make()` / `Hash::check()`
-- [ ] เปลี่ยนทุก query เป็น Eloquent หรือ Query Builder (ไม่มี string concat SQL)
-- [ ] เพิ่ม `@csrf` ทุก form
-- [ ] เพิ่ม Form Request validation ทุก POST endpoint
-- [ ] เพิ่ม `auth` middleware ทุก route ที่ต้อง login
-- [ ] เพิ่ม `role` middleware แยก user / admin
-- [ ] แก้ N+1 query ด้วย Eloquent `with()` (eager loading)
-- [ ] เพิ่ม `throttle` middleware บน login route
-- [ ] เพิ่ม `session()->regenerate()` หลัง login
-- [ ] ลบ seed logic ออกจาก request cycle → ย้ายไป Laravel Seeder
-- [ ] เพิ่ม logging สำหรับ auth event และ order action
-- [ ] ตั้ง `APP_DEBUG=false` และ custom error page สำหรับ production
-- [ ] ตรวจสอบ stock server-side ก่อน INSERT Order_Details
-- [ ] ใช้ `Str::uuid()` หรือ database sequence แทน `rand()` สำหรับ order_number
+- [x] ย้าย credentials ทั้งหมดออกจาก source code → `.env`
+- [x] เปลี่ยน plain-text password เป็น `Hash::make()` / `Hash::check()`
+- [x] เปลี่ยนทุก query เป็น Eloquent หรือ Query Builder (ไม่มี string concat SQL)
+- [x] เพิ่ม `@csrf` ทุก form
+- [x] เพิ่ม Form Request validation ทุก POST endpoint
+- [x] เพิ่ม `auth` middleware ทุก route ที่ต้อง login
+- [x] เพิ่ม `role` middleware แยก user / admin
+- [x] แก้ N+1 query ด้วย Eloquent `with()` (eager loading)
+- [x] เพิ่ม `throttle` middleware บน login route
+- [x] เพิ่ม `session()->regenerate()` หลัง login
+- [x] ลบ seed logic ออกจาก request cycle → ย้ายไป Laravel Seeder
+- [x] เพิ่ม logging สำหรับ auth event และ order action
+- [x] ตั้ง `APP_DEBUG=false` และ custom error page สำหรับ production
+- [x] ตรวจสอบ stock server-side ก่อน INSERT Order_Details
+- [x] ใช้ `Str::uuid()` หรือ database sequence แทน `rand()` สำหรับ order_number
+
+### สรุปผล Refactor (เสร็จสมบูรณ์)
+
+| Phase | สถานะ | รายละเอียด |
+|---|---|---|
+| A: Infrastructure & Database | ✅ | Migrations, Seeders, Dockerfile (php:8.4-apache), docker-compose.yml (mysql:8.0), .env |
+| B: Models & Auth | ✅ | 5 Eloquent Models, AuthenticatedSessionController, RegisteredUserController |
+| C: Business Logic | ✅ | EnsureIsAdmin, OrderService, OrderPolicy, 4 Form Requests, 3 Controllers, routes/web.php |
+| D: Views & Frontend | ✅ | 2 Layouts (Blade+Tailwind CDN), Login, Register, Products, Orders, Admin, 2 Error pages |
+| E: Security | ✅ | SecurityHeaders middleware, CSRF, throttle, session regeneration |
+| E: Tests | ✅ | 48 tests passing — Feature (6 suites) + Unit (2 suites) — 0 failures |

@@ -11,12 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Add SecurityHeaders to every web response
+        // Global security headers on all web responses (OWASP A05)
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
 
-        // Register named aliases for route-level usage
+        // Named middleware aliases
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureIsAdmin::class,
         ]);

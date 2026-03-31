@@ -7,13 +7,9 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    /**
-     * Display product listing.
-     * Replaces legacy public/index.php
-     */
     public function index(): View
     {
-        $products = Product::orderBy('product_number')->get();
+        $products = Product::all();
 
         return view('products.index', compact('products'));
     }

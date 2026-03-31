@@ -13,16 +13,8 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->string('order_number', 50)->primary();
-            $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->onDelete('restrict')
-                  ->onUpdate('cascade');
-            $table->unsignedBigInteger('status_id')->default(1);
-            $table->foreign('status_id')
-                  ->references('status_id')
-                  ->on('status_references')
-                  ->onDelete('restrict')
-                  ->onUpdate('cascade');
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreignId('status_id')->constrained('status_references')->restrictOnDelete()->cascadeOnUpdate();
             $table->text('shipping_address')->nullable();
             $table->timestamp('order_date')->useCurrent();
             $table->timestamps();

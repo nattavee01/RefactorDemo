@@ -12,21 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('order_details', function (Blueprint $table) {
-            $table->id('detail_id');
+            $table->id();
             $table->string('order_number', 50);
-            $table->foreign('order_number')
-                  ->references('order_number')
-                  ->on('orders')
-                  ->onDelete('cascade')
-                  ->onUpdate('cascade');
             $table->string('product_number', 50);
-            $table->foreign('product_number')
-                  ->references('product_number')
-                  ->on('products')
-                  ->onDelete('restrict')
-                  ->onUpdate('cascade');
-            $table->integer('quantity');
-            $table->decimal('unit_price', 10, 2); // price snapshot at order time
+            $table->unsignedInteger('quantity');
+            $table->decimal('unit_price', 10, 2);
+            $table->foreign('order_number')->references('order_number')->on('orders')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('product_number')->references('product_number')->on('products')->restrictOnDelete()->cascadeOnUpdate();
             $table->timestamps();
         });
     }

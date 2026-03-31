@@ -7,58 +7,40 @@ use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AdminOrderController extends Controller
 {
-    public function __construct(
-        protected OrderService $orderService
-    ) {}
+    public function __construct(private readonly OrderService $orderService) {}
 
-    /**
-     * Display admin order dashboard with search.
-     * Replaces legacy public/admin.php — N+1 fixed, SQLi fixed via bindings.
-     */
     public function index(Request $request): View
     {
-        $kw = $request->query('q', '');
+        $keyword = $request->query('q', '');
 
         $query = Order::with(['user', 'orderDetails.product', 'status'])
             ->orderByDesc('order_date');
 
-        if ($kw !== '') {
-            // OWASP A03: parameter binding — no string interpolation
-            $query->where(function ($q) use ($kw): void {
-                $q->where('order_number', 'LIKE', '%' . $kw . '%')
-                  ->orWhereHas('user', function ($q2) use ($kw): void {
-                      $q2->where('first_name', 'LIKE', '%' . $kw . '%')
-                         ->orWhere('last_name', 'LIKE', '%' . $kw . '%');
+        if ($keyword) {
+            // OWASP A03 — Eloquent parameter binding, no raw string concat
+            $query->where(function ($q) use ($keyword) {
+                $q->where('order_number', 'like', '%' . $keyword . '%')
+                  ->orWhereHas('user', function ($q2) use ($keyword) {
+                      $q2->where('first_name', 'like', '%' . $keyword . '%')
+                         ->orWhere('last_name', 'like', '%' . $keyword . '%');
                   });
             });
         }
 
         $orders = $query->get();
 
-        return view('admin.orders.index', compact('orders', 'kw'));
+        return view('admin.orders.index', compact('orders', 'keyword'));
     }
 
-    /**
-     * Bulk approve selected orders (set status = 2).
-     * Replaces legacy public/actions/bulk_update_action.php — no string concat IN clause.
-     */
     public function bulkApprove(BulkUpdateRequest $request): RedirectResponse
     {
-        $selected = $request->input('selected_orders', []);
-        $affected = $this->orderService->bulkApprove($selected);
+        $count = $this->orderService->bulkApprove($request->validated()['selected_orders']);
 
-        Log::info('order.bulk_approved', [
-            'orders'   => $selected,
-            'admin_id' => Auth::id(),
-            'affected' => $affected,
-        ]);
-
-        return redirect()->route('admin.orders.index');
+        return redirect()->route('admin.orders.index')
+            ->with('success', "ยืนยัน {$count} คำสั่งซื้อเรียบร้อย");
     }
 }

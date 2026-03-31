@@ -6,7 +6,6 @@ use App\Http\Requests\ConfirmOrderRequest;
 use App\Http\Requests\CreateOrderRequest;
 use App\Http\Requests\UpdateOrderDetailRequest;
 use App\Models\Order;
-use App\Models\OrderDetail;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -14,14 +13,8 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    public function __construct(
-        protected OrderService $orderService
-    ) {}
+    public function __construct(private readonly OrderService $orderService) {}
 
-    /**
-     * Display user's order history.
-     * Replaces legacy public/my_orders.php — N+1 fixed via eager loading.
-     */
     public function index(): View
     {
         $orders = Order::with(['orderDetails.product', 'status'])
@@ -29,65 +22,50 @@ class OrderController extends Controller
             ->orderByDesc('order_date')
             ->get();
 
-        $created = request()->query('created');
-
-        return view('orders.index', compact('orders', 'created'));
+        return view('orders.index', compact('orders'));
     }
 
-    /**
-     * Place a new order.
-     * Replaces legacy public/actions/add_order_action.php
-     */
     public function store(CreateOrderRequest $request): RedirectResponse
     {
-        $productNumbers = $request->input('product_number');
-        $quantities     = $request->input('quantity');
-
-        // Build items array
         $items = [];
-        foreach ($productNumbers as $idx => $sku) {
+        foreach ($request->validated()['product_number'] as $i => $sku) {
             $items[] = [
                 'product_number' => $sku,
-                'quantity'       => (int) $quantities[$idx],
+                'quantity'       => (int) $request->validated()['quantity'][$i],
             ];
         }
 
         $order = $this->orderService->createOrder(Auth::user(), $items);
 
-        return redirect()->route('orders.index', ['created' => $order->order_number]);
+        return redirect()->route('orders.index')
+            ->with('success', "สร้างคำสั่งซื้อ {$order->order_number} เรียบร้อยแล้ว");
     }
 
-    /**
-     * Update quantity of an order detail line.
-     * Replaces legacy public/actions/edit_order_action.php
-     */
-    public function updateDetail(UpdateOrderDetailRequest $request, Order $order): RedirectResponse
+    public function updateDetail(UpdateOrderDetailRequest $request, string $orderNumber): RedirectResponse
     {
-        $sku      = $request->input('product_number');
-        $quantity = (int) $request->input('quantity');
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $this->authorize('update', $order);
 
-        if ($quantity <= 0) {
-            OrderDetail::where('order_number', $order->order_number)
-                ->where('product_number', $sku)
-                ->delete();
+        $qty = (int) $request->validated()['quantity'];
+        $sku = $request->validated()['product_number'];
+
+        if ($qty <= 0) {
+            $order->orderDetails()->where('product_number', $sku)->delete();
         } else {
-            OrderDetail::where('order_number', $order->order_number)
-                ->where('product_number', $sku)
-                ->update(['quantity' => $quantity]);
+            $order->orderDetails()->where('product_number', $sku)->update(['quantity' => $qty]);
         }
 
         return redirect()->route('orders.index');
     }
 
-    /**
-     * Save shipping address only — does NOT change status.
-     * Replaces legacy public/actions/confirm_order_action.php
-     * Per design decision: status change is admin-only via bulk update.
-     */
-    public function saveAddress(ConfirmOrderRequest $request, Order $order): RedirectResponse
+    public function saveAddress(ConfirmOrderRequest $request, string $orderNumber): RedirectResponse
     {
-        $this->orderService->saveShippingAddress($order, $request->input('shipping_address'));
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $this->authorize('saveAddress', $order);
 
-        return redirect()->route('orders.index');
+        $this->orderService->saveShippingAddress($order, $request->validated()['shipping_address']);
+
+        return redirect()->route('orders.index')->with('success', 'บันทึกที่อยู่จัดส่งเรียบร้อย');
     }
 }
+

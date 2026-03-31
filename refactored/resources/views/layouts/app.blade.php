@@ -1,45 +1,66 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>@yield('title', 'OMS')</title>
-<link rel="stylesheet" href="{{ asset('css/style.css') }}">
-@stack('styles')
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>OMS — @yield('title', 'Order Management System')</title>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
+<body class="bg-gray-50 min-h-screen">
 
 <!-- Navbar -->
-<nav class="navbar">
-  <div class="nav-left">
-    <div class="nav-logo"><span class="logo-icon">OMS</span></div>
-    <a href="{{ route('products.index') }}" class="nav-tab {{ Request::routeIs('products.*') ? 'active' : '' }}">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-      สินค้า
-    </a>
-    <a href="{{ route('orders.index') }}" class="nav-tab {{ Request::routeIs('orders.*') ? 'active' : '' }}">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/></svg>
-      คำสั่งซื้อของฉัน
-    </a>
-  </div>
-  <div class="nav-right">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    <span class="nav-username">{{ auth()->user()->first_name . ' ' . auth()->user()->last_name }}</span>
-    <form method="POST" action="{{ route('logout') }}" style="display:inline;">
-      @csrf
-      <button type="submit" class="btn-logout">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        ออกจากระบบ
-      </button>
-    </form>
-  </div>
+<nav class="bg-white border-b border-gray-200 px-6 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white font-bold px-2 py-1 rounded text-sm">OMS</div>
+            </div>
+            <div class="flex items-center gap-1">
+                <a href="{{ route('products.index') }}"
+                   class="px-4 py-2 rounded text-sm font-medium {{ request()->routeIs('products.*') ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                    📦 สินค้า
+                </a>
+                <a href="{{ route('orders.index') }}"
+                   class="px-4 py-2 rounded text-sm font-medium {{ request()->routeIs('orders.*') ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                    📋 คำสั่งซื้อของฉัน
+                </a>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="text-sm text-gray-600">👤 {{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</span>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="text-sm text-gray-500 hover:text-gray-800">↪ ออกจากระบบ</button>
+            </form>
+        </div>
+    </div>
 </nav>
 
-<!-- Content -->
-<div class="container">
-  @yield('content')
-</div>
+<!-- Flash messages -->
+@if (session('success'))
+    <div class="max-w-7xl mx-auto mt-4 px-6">
+        <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded">
+            {{ session('success') }}
+        </div>
+    </div>
+@endif
 
-@stack('scripts')
+@if ($errors->any())
+    <div class="max-w-7xl mx-auto mt-4 px-6">
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded">
+            <ul class="list-disc list-inside text-sm">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+@endif
+
+<main class="max-w-7xl mx-auto px-6 py-6">
+    @yield('content')
+</main>
+
 </body>
 </html>

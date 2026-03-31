@@ -3,48 +3,42 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
+use Illuminate\Validation\Rules\Password;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
-    public function create(): View
+    public function create(): \Illuminate\View\View
     {
         return view('auth.register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws \Illuminate\Validation\ValidationException
-     */
-    public function store(RegisterUserRequest $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validated();
+        $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name'  => ['required', 'string', 'max:100'],
+            'email'      => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone'      => ['required', 'string', 'max:20'],
+            'password'   => ['required', 'confirmed', Password::min(8)],
+        ]);
 
         $user = User::create([
-            'email'      => $validated['email'],
-            'first_name' => $validated['first_name'],
-            'last_name'  => $validated['last_name'],
-            'phone'      => $validated['phone'],
-            'password'   => Hash::make($validated['password']), // OWASP A02: bcrypt hash
+            'first_name' => $request->first_name,
+            'last_name'  => $request->last_name,
+            'email'      => $request->email,
+            'phone'      => $request->phone,
+            'password'   => Hash::make($request->password), // OWASP A02 — bcrypt hash
             'role'       => 'user',
         ]);
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        $request->session()->regenerate(); // OWASP A07
-
-        return redirect()->route('products.index');
+        return redirect()->route('login')->with('success', 'สมัครสมาชิกเรียบร้อย กรุณาเข้าสู่ระบบ');
     }
 }

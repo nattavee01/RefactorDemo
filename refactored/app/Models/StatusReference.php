@@ -7,30 +7,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StatusReference extends Model
 {
-    /**
-     * The table associated with the model.
-     */
-    protected $table = 'status_references';
+    protected $fillable = ['status_name'];
 
-    /**
-     * The primary key for the model.
-     */
-    protected $primaryKey = 'status_id';
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'status_name',
-    ];
-
-    /**
-     * Relationships
-     */
     public function orders(): HasMany
     {
-        return $this->hasMany(Order::class, 'status_id', 'status_id');
+        return $this->hasMany(Order::class, 'status_id');
     }
 }

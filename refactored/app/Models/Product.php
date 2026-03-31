@@ -7,26 +7,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    /**
-     * The primary key for the model.
-     */
     protected $primaryKey = 'product_number';
-
-    /**
-     * The primary key type.
-     */
     protected $keyType = 'string';
-
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     */
     public $incrementing = false;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'product_number',
         'name',
@@ -34,11 +18,6 @@ class Product extends Model
         'stock_quantity',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -47,9 +26,6 @@ class Product extends Model
         ];
     }
 
-    /**
-     * Relationships
-     */
     public function orderDetails(): HasMany
     {
         return $this->hasMany(OrderDetail::class, 'product_number', 'product_number');

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Order;
-use App\Models\OrderDetail;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,57 +13,48 @@ use Illuminate\Validation\ValidationException;
 class OrderService
 {
     /**
-     * Create a new order with server-side stock validation.
-     * Runs inside a DB transaction with row-level locking to prevent
-     * race conditions on stock_quantity.
+     * Create a new order with stock check inside a DB transaction.
+     * Fixes: server-side stock validation, unit_price snapshot, collision-safe order_number.
      *
-     * @param  User   $user
-     * @param  array  $items  Array of ['product_number' => string, 'quantity' => int]
-     * @return Order
-     *
-     * @throws \Illuminate\Validation\ValidationException  when stock is insufficient
+     * @param  array<int, array{product_number: string, quantity: int}>  $items
      */
     public function createOrder(User $user, array $items): Order
     {
-        return DB::transaction(function () use ($user, $items): Order {
+        return DB::transaction(function () use ($user, $items) {
             $orderNumber = 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
 
             $order = Order::create([
-                'order_number' => $orderNumber,
-                'user_id'      => $user->id,
-                'status_id'    => 1,
-                'order_date'   => now(),
+                'order_number'    => $orderNumber,
+                'user_id'         => $user->id,
+                'status_id'       => 1,
+                'shipping_address' => null,
             ]);
 
             foreach ($items as $item) {
                 /** @var Product $product */
                 $product = Product::where('product_number', $item['product_number'])
-                    ->lockForUpdate()
+                    ->lockForUpdate() // prevent race condition
                     ->firstOrFail();
 
-                // OWASP A03: server-side stock check (was client-side only in legacy)
                 if ($product->stock_quantity < $item['quantity']) {
                     throw ValidationException::withMessages([
-                        'quantity' => "สินค้า {$product->name} มีสต็อกไม่เพียงพอ (คงเหลือ {$product->stock_quantity} ชิ้น)",
+                        'items' => "สินค้า {$product->name} มีสต็อกไม่เพียงพอ (คงเหลือ {$product->stock_quantity} ชิ้น)",
                     ]);
                 }
 
-                // Decrement stock
                 $product->decrement('stock_quantity', $item['quantity']);
 
-                // Snapshot unit_price at order time
-                OrderDetail::create([
-                    'order_number'   => $orderNumber,
+                $order->orderDetails()->create([
                     'product_number' => $product->product_number,
                     'quantity'       => $item['quantity'],
-                    'unit_price'     => $product->price,
+                    'unit_price'     => $product->price, // snapshot at order time
                 ]);
             }
 
             Log::info('order.created', [
-                'order_number' => $orderNumber,
+                'order_number' => $order->order_number,
                 'user_id'      => $user->id,
-                'item_count'   => count($items),
+                'items'        => count($items),
             ]);
 
             return $order;
@@ -72,8 +62,7 @@ class OrderService
     }
 
     /**
-     * Save shipping address only.
-     * Does NOT change status_id (per confirmed design decision).
+     * Save shipping address only — does NOT change status (by design per spec).
      */
     public function saveShippingAddress(Order $order, string $address): void
     {
@@ -81,14 +70,20 @@ class OrderService
     }
 
     /**
-     * Bulk approve orders by setting status_id = 2.
+     * Bulk approve orders: set status_id = 2.
      *
      * @param  array<string>  $orderNumbers
-     * @return int  Number of rows affected
      */
     public function bulkApprove(array $orderNumbers): int
     {
-        return Order::whereIn('order_number', $orderNumbers)
-            ->update(['status_id' => 2]);
+        $count = Order::whereIn('order_number', $orderNumbers)->update(['status_id' => 2]);
+
+        Log::info('order.bulk_approved', [
+            'orders'   => $orderNumbers,
+            'count'    => $count,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return $count;
     }
 }

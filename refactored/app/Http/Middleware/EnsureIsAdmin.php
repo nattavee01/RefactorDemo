@@ -9,15 +9,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureIsAdmin
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (! Auth::check() || ! Auth::user()->isAdmin()) {
-            abort(403, 'Access denied.');
+            abort(403, 'Forbidden');
         }
 
         return $next($request);

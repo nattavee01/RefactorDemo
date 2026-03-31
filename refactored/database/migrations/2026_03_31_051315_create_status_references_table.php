@@ -11,11 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('products', function (Blueprint $table) {
-            $table->string('product_number', 50)->primary();
-            $table->string('name', 255);
-            $table->decimal('price', 10, 2);
-            $table->integer('stock_quantity')->default(0);
+        Schema::create('status_references', function (Blueprint $table) {
+            $table->id();
+            $table->string('status_name', 100)->unique();
             $table->timestamps();
         });
     }
@@ -25,6 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('products');
+        Schema::dropIfExists('status_references');
     }
 };

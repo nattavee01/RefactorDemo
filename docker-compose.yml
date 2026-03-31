@@ -41,3 +41,6 @@ volumes:
 
 networks:
   omsnet:
+
+networks:
+  omsnet:

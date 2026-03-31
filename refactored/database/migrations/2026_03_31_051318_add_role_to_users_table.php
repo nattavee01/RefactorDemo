@@ -11,11 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('status_references', function (Blueprint $table) {
-            $table->id('status_id');
-            $table->string('status_name', 100)->unique();
-            $table->timestamps();
-        });
+        // role column already added in create_users_table migration
+        // this migration is intentionally a no-op
     }
 
     /**
@@ -23,6 +20,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('status_references');
+        // no-op
     }
 };

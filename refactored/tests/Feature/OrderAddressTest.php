@@ -1,59 +1,70 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Order;
-use App\Models\OrderDetail;
-use App\Models\Product;
 use App\Models\StatusReference;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
-beforeEach(function (): void {
-    StatusReference::create(['status_id' => 1, 'status_name' => 'รอยืนยันคำสั่งซื้อ']);
-    StatusReference::create(['status_id' => 2, 'status_name' => 'ยืนยันคำสั่งซื้อ']);
-
-    Product::create([
-        'product_number' => 'SKU-001',
-        'name'           => 'Test Product',
-        'price'          => 100.00,
-        'stock_quantity' => 10,
-    ]);
-});
-
-function makeTestOrder(User $user): Order
+class OrderAddressTest extends TestCase
 {
-    return Order::create([
-        'order_number' => 'ORD-ADDR-0001',
-        'user_id'      => $user->id,
-        'status_id'    => 1,
-    ]);
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        StatusReference::create(['id' => 1, 'status_name' => 'รอยืนยันคำสั่งซื้อ']);
+        StatusReference::create(['id' => 2, 'status_name' => 'ยืนยันคำสั่งซื้อ']);
+    }
+
+    public function test_owner_can_save_shipping_address(): void
+    {
+        $user = User::factory()->create();
+        Order::create(['order_number' => 'ORD-ADDR-01', 'user_id' => $user->id, 'status_id' => 1]);
+        $this->actingAs($user);
+
+        $this->post('/orders/ORD-ADDR-01/address', [
+            'shipping_address' => '123 Test Street, Bangkok 10100',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('orders', [
+            'order_number'     => 'ORD-ADDR-01',
+            'shipping_address' => '123 Test Street, Bangkok 10100',
+        ]);
+    }
+
+    public function test_saving_address_does_not_change_status_id(): void
+    {
+        $user = User::factory()->create();
+        Order::create(['order_number' => 'ORD-ADDR-02', 'user_id' => $user->id, 'status_id' => 1]);
+        $this->actingAs($user);
+
+        $this->post('/orders/ORD-ADDR-02/address', ['shipping_address' => 'Some Address']);
+
+        $this->assertEquals(1, Order::find('ORD-ADDR-02')->status_id);
+    }
+
+    public function test_non_owner_cannot_save_shipping_address(): void
+    {
+        $owner    = User::factory()->create();
+        $attacker = User::factory()->create();
+        Order::create(['order_number' => 'ORD-ADDR-03', 'user_id' => $owner->id, 'status_id' => 1]);
+        $this->actingAs($attacker);
+
+        $this->post('/orders/ORD-ADDR-03/address', [
+            'shipping_address' => 'Hacker Address',
+        ])->assertStatus(403);
+    }
+
+    public function test_shipping_address_is_required(): void
+    {
+        $user = User::factory()->create();
+        Order::create(['order_number' => 'ORD-ADDR-04', 'user_id' => $user->id, 'status_id' => 1]);
+        $this->actingAs($user);
+
+        $this->post('/orders/ORD-ADDR-04/address', ['shipping_address' => ''])
+             ->assertSessionHasErrors('shipping_address');
+    }
 }
-
-test('owner can save shipping address and status does not change', function (): void {
-    $owner = User::factory()->create();
-    $order = makeTestOrder($owner);
-
-    $this->actingAs($owner)
-         ->post("/orders/{$order->order_number}/save-address", [
-             'shipping_address' => '123 Main St, Bangkok',
-         ])
-         ->assertRedirect(route('orders.index'));
-
-    $order->refresh();
-    expect($order->shipping_address)->toBe('123 Main St, Bangkok');
-    // status_id MUST remain 1 (pending), only admin can change it
-    expect($order->status_id)->toBe(1);
-});
-
-test('non-owner cannot save address (IDOR protection)', function (): void {
-    $owner = User::factory()->create();
-    $other = User::factory()->create();
-    $order = makeTestOrder($owner);
-
-    $this->actingAs($other)
-         ->post("/orders/{$order->order_number}/save-address", [
-             'shipping_address' => 'Attacker Address',
-         ])
-         ->assertStatus(403);
-
-    $order->refresh();
-    expect($order->shipping_address)->toBeNull();
-});

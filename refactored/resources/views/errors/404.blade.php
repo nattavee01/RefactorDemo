@@ -1,16 +1,15 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<title>404 - ไม่พบหน้าที่ต้องการ</title>
-<link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <meta charset="UTF-8">
+    <title>404 — ไม่พบหน้าที่ต้องการ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="auth-page">
-<div class="auth-box" style="text-align:center;">
-  <div class="auth-logo"><span class="logo-icon">OMS</span></div>
-  <h2 style="font-size:48px;color:#2563EB;margin:16px 0;">404</h2>
-  <p style="color:#6B7280;margin-bottom:24px;">ไม่พบหน้าที่คุณต้องการ</p>
-  <a href="{{ auth()->check() ? route('products.index') : route('login') }}" class="btn-primary" style="display:inline-flex;">กลับหน้าหลัก</a>
-</div>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+    <div class="text-center">
+        <p class="text-6xl font-bold text-gray-300">404</p>
+        <p class="text-lg text-gray-600 mt-2">ไม่พบหน้าที่ต้องการ</p>
+        <a href="{{ url('/') }}" class="mt-4 inline-block text-blue-600 hover:underline text-sm">กลับหน้าหลัก</a>
+    </div>
 </body>
 </html>
